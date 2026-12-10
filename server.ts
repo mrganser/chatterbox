@@ -23,6 +23,6 @@ app.prepare().then(() => {
   setupSocketHandlers(io);
 
   server.listen(port, () => {
-    console.log(`> Server running on http://localhost:${port}`);
+    console.log(`> Server running on http://localhost:${port} (Node ${process.version})`);
   });
 });
