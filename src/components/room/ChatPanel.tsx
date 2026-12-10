@@ -55,6 +55,7 @@ export function ChatPanel({
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- scroll to bottom whenever a message arrives
   }, [messages]);
 
   const handleSubmit = (e: React.FormEvent) => {

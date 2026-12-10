@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useSocketContext } from '@/contexts/SocketContext';
 import { useLocalStream } from './useLocalStream';
 import { useScreenShare } from './useScreenShare';
@@ -21,9 +21,11 @@ export function useRoom(roomId: string, userName?: string) {
 
   // Refs to access current state in event handlers
   const screenShareRef = useRef(screenShare);
-  screenShareRef.current = screenShare;
   const localStreamRef = useRef(localStream);
-  localStreamRef.current = localStream;
+  useLayoutEffect(() => {
+    screenShareRef.current = screenShare;
+    localStreamRef.current = localStream;
+  });
 
   const peerConnections = usePeerConnections({
     socket,
@@ -280,7 +282,9 @@ export function useRoom(roomId: string, userName?: string) {
 
   // Cleanup on unmount only
   const leaveRoomRef = useRef(leaveRoom);
-  leaveRoomRef.current = leaveRoom;
+  useLayoutEffect(() => {
+    leaveRoomRef.current = leaveRoom;
+  });
 
   useEffect(() => {
     return () => {

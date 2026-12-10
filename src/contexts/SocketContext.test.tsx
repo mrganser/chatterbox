@@ -115,6 +115,7 @@ describe('SocketContext', () => {
       });
 
       expect(screen.getByTestId('connected')).toHaveTextContent('connected');
+      expect(screen.getByTestId('socket')).toHaveTextContent('has-socket');
     });
 
     it('updates isConnected to false on disconnect event', async () => {

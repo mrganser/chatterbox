@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents } from '@/types/socket';
 import { useToast } from '@/contexts/ToastContext';
@@ -26,15 +26,17 @@ export function useModeration({
 
   // Use refs to avoid stale closure issues
   const onMutedRef = useRef(onMuted);
-  onMutedRef.current = onMuted;
   const onUnmutedRef = useRef(onUnmuted);
-  onUnmutedRef.current = onUnmuted;
   const onVideoDisabledRef = useRef(onVideoDisabled);
-  onVideoDisabledRef.current = onVideoDisabled;
   const onVideoEnabledRef = useRef(onVideoEnabled);
-  onVideoEnabledRef.current = onVideoEnabled;
   const onKickedRef = useRef(onKicked);
-  onKickedRef.current = onKicked;
+  useLayoutEffect(() => {
+    onMutedRef.current = onMuted;
+    onUnmutedRef.current = onUnmuted;
+    onVideoDisabledRef.current = onVideoDisabled;
+    onVideoEnabledRef.current = onVideoEnabled;
+    onKickedRef.current = onKicked;
+  });
 
   const mutePeer = useCallback(
     (targetPeerId: string) => {

@@ -50,11 +50,7 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family:
-      'DM Sans',
-      system-ui,
-      -apple-system,
-      sans-serif;
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
     background-image:
       radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 245, 212, 0.08), transparent),
       radial-gradient(ellipse 60% 40% at 100% 100%, rgba(123, 97, 255, 0.06), transparent);

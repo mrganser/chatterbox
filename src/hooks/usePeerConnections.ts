@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import type { Socket } from 'socket.io-client';
 import type { ServerToClientEvents, ClientToServerEvents } from '@/types/socket';
 import type { RemotePeer } from '@/types/webrtc';
@@ -23,7 +23,9 @@ export function usePeerConnections({ socket, localStream }: UsePeerConnectionsOp
   const screenStreamIdsRef = useRef<Map<string, string>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(localStream);
 
-  localStreamRef.current = localStream;
+  useLayoutEffect(() => {
+    localStreamRef.current = localStream;
+  });
 
   // When localStream becomes available, add tracks to peer connections that need them
   useEffect(() => {

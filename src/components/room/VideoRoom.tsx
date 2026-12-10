@@ -1,6 +1,14 @@
 'use client';
 
-import { useState, useCallback, useEffect, useRef, useMemo, Activity } from 'react';
+import {
+  useState,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  Activity,
+} from 'react';
 import { useRouter } from 'next/navigation';
 import { useRoom } from '@/hooks/useRoom';
 import { useChat } from '@/hooks/useChat';
@@ -34,12 +42,13 @@ export function VideoRoom({ roomId }: VideoRoomProps) {
 
   // Refs to avoid stale closures in kick handler
   const leaveRoomRef = useRef(room.leaveRoom);
-  leaveRoomRef.current = room.leaveRoom;
+  useLayoutEffect(() => {
+    leaveRoomRef.current = room.leaveRoom;
+  });
 
   // Handle being kicked - redirect to home
   useEffect(() => {
     if (room.wasKicked) {
-      setIsLeaving(true);
       leaveRoomRef.current();
       router.push('/');
     }
@@ -82,7 +91,7 @@ export function VideoRoom({ roomId }: VideoRoomProps) {
     [room.moderation.mutePeer, room.moderation.disableVideoPeer, room.moderation.kickPeer]
   );
 
-  if (isLeaving) {
+  if (isLeaving || room.wasKicked) {
     return <LoadingState message="Leaving room..." />;
   }
 

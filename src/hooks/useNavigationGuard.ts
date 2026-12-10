@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 /**
  * Hook that shows a confirmation dialog when the user tries to:
@@ -14,10 +14,12 @@ export function useNavigationGuard(isActive: boolean, message?: string) {
 
   // Use ref to always have current value in event handlers
   const isActiveRef = useRef(isActive);
-  isActiveRef.current = isActive;
 
   const messageRef = useRef(warningMessage);
-  messageRef.current = warningMessage;
+  useLayoutEffect(() => {
+    isActiveRef.current = isActive;
+    messageRef.current = warningMessage;
+  });
 
   useEffect(() => {
     const handleBeforeUnload = (event: BeforeUnloadEvent) => {

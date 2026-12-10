@@ -22,9 +22,6 @@ export function useScreenShare() {
     }
   }, []);
 
-  const stopScreenShareRef = useRef(stopScreenShareInternal);
-  stopScreenShareRef.current = stopScreenShareInternal;
-
   const startScreenShare = useCallback(async () => {
     try {
       const stream = await navigator.mediaDevices.getDisplayMedia({
@@ -33,7 +30,7 @@ export function useScreenShare() {
       });
 
       stream.getVideoTracks()[0].onended = () => {
-        stopScreenShareRef.current();
+        stopScreenShareInternal();
       };
 
       streamRef.current = stream;
@@ -52,7 +49,7 @@ export function useScreenShare() {
       setState((prev) => ({ ...prev, error }));
       return null;
     }
-  }, []);
+  }, [stopScreenShareInternal]);
 
   useEffect(() => {
     return () => {

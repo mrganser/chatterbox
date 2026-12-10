@@ -30,6 +30,8 @@ export function useActiveSpeaker(
     return analyser;
   }, []);
 
+  const [analyserCount, setAnalyserCount] = useState(0);
+
   useEffect(() => {
     if (localStream && localPeerId && !analysersRef.current.has(localPeerId)) {
       createAnalyser(localStream, localPeerId);
@@ -49,14 +51,10 @@ export function useActiveSpeaker(
         analysersRef.current.delete(id);
       }
     });
-  }, [localStream, peers, localPeerId, createAnalyser]);
 
-  // Track analyser count to restart the loop when new analysers are added
-  const [analyserCount, setAnalyserCount] = useState(0);
-
-  useEffect(() => {
+    // Track analyser count to restart the loop when new analysers are added
     setAnalyserCount(analysersRef.current.size);
-  }, [localStream, peers, localPeerId]);
+  }, [localStream, peers, localPeerId, createAnalyser]);
 
   useEffect(() => {
     if (analyserCount === 0) return;

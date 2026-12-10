@@ -63,6 +63,7 @@ export function VideoTile({
     return () => {
       stream.removeEventListener('addtrack', handleTrackAdded);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- re-attach the stream when the tile switches peer or screen-share mode
   }, [stream, peerId, isScreenShare]);
 
   const displayName = label || (isLocal ? name || 'You' : name || `Peer ${peerId.slice(0, 6)}`);
