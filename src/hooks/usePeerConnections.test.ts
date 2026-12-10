@@ -436,6 +436,44 @@ describe('usePeerConnections', () => {
       expect(result.current.peers[0].screenStream).toBeNull();
     });
 
+    it('sends the active screen share to a peer who joins mid-share', async () => {
+      const localStream = createMockMediaStream();
+      const screenTrack = new (MediaStreamTrack as any)('video');
+      const screenStream = new MediaStream([screenTrack]);
+      const { result } = renderHook(() =>
+        usePeerConnections({ socket: mockSocket as any, localStream })
+      );
+
+      // Start sharing with nobody else in the room
+      await act(async () => {
+        await result.current.addScreenTrack(screenStream);
+      });
+
+      // New peer joins and sends us their offer
+      await act(async () => {
+        mockSocket.trigger('offer', {
+          from: 'late-peer',
+          offer: { type: 'offer', sdp: 'remote-offer-sdp' },
+        });
+      });
+
+      // We answer, then renegotiate with the screen track added
+      await waitFor(() => {
+        expect(mockSocket.emit).toHaveBeenCalledWith('offer', {
+          to: 'late-peer',
+          offer: expect.anything(),
+        });
+      });
+      expect(mockSocket.emit).toHaveBeenCalledWith('answer', {
+        to: 'late-peer',
+        answer: expect.anything(),
+      });
+      expect(result.current.peers[0].connection.addTrack).toHaveBeenCalledWith(
+        screenTrack,
+        screenStream
+      );
+    });
+
     it('addScreenTrack does not throw without socket', async () => {
       const { result } = renderHook(() => usePeerConnections({ socket: null, localStream: null }));
 

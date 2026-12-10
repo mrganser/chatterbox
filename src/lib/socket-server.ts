@@ -3,7 +3,12 @@ import type { Server as SocketIOServer, Socket } from 'socket.io';
 // Room management
 const rooms = new Map<
   string,
-  { peers: Map<string, { name?: string; videoEnabled: boolean; audioEnabled: boolean }> }
+  {
+    peers: Map<
+      string,
+      { name?: string; videoEnabled: boolean; audioEnabled: boolean; screenStreamId?: string }
+    >;
+  }
 >();
 
 function leaveRoom(socket: Socket, roomId: string) {
@@ -58,6 +63,7 @@ export function setupSocketHandlers(io: SocketIOServer) {
           name: data.name,
           videoEnabled: data.videoEnabled,
           audioEnabled: data.audioEnabled,
+          screenStreamId: data.screenStreamId,
         }));
 
         room.peers.set(socket.id, { name, videoEnabled, audioEnabled });
@@ -117,12 +123,16 @@ export function setupSocketHandlers(io: SocketIOServer) {
 
     socket.on('screen-share-started', ({ streamId }: { streamId: string }) => {
       if (currentRoomId) {
+        const peerData = rooms.get(currentRoomId)?.peers.get(socket.id);
+        if (peerData) peerData.screenStreamId = streamId;
         socket.to(currentRoomId).emit('screen-share-started', { peerId: socket.id, streamId });
       }
     });
 
     socket.on('screen-share-stopped', () => {
       if (currentRoomId) {
+        const peerData = rooms.get(currentRoomId)?.peers.get(socket.id);
+        if (peerData) delete peerData.screenStreamId;
         socket.to(currentRoomId).emit('screen-share-stopped', { peerId: socket.id });
       }
     });

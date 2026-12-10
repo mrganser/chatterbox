@@ -50,12 +50,12 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "oxlint --fix",
-      "oxfmt --write",
-      "vitest related --run"
+      "oxlint --fix --no-error-on-unmatched-pattern",
+      "oxfmt --write --no-error-on-unmatched-pattern",
+      "vitest related --run --passWithNoTests"
     ],
     "*.{json,md,css}": [
-      "oxfmt --write"
+      "oxfmt --write --no-error-on-unmatched-pattern"
     ]
   },
   "engines": {

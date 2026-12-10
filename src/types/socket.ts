@@ -2,7 +2,13 @@ export interface ServerToClientEvents {
   'room-joined': (data: {
     roomId: string;
     peerId: string;
-    peers: Array<{ id: string; name?: string; videoEnabled: boolean; audioEnabled: boolean }>;
+    peers: Array<{
+      id: string;
+      name?: string;
+      videoEnabled: boolean;
+      audioEnabled: boolean;
+      screenStreamId?: string;
+    }>;
   }) => void;
   'peer-joined': (data: {
     peerId: string;

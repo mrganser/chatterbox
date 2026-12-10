@@ -132,6 +132,7 @@ class MockRTCPeerConnection {
   remoteDescription: RTCSessionDescription | null = null;
   connectionState = 'new';
   iceConnectionState = 'new';
+  signalingState: RTCSignalingState = 'stable';
 
   createOffer = vi.fn().mockResolvedValue({ type: 'offer', sdp: 'mock-offer' });
   createAnswer = vi.fn().mockResolvedValue({ type: 'answer', sdp: 'mock-answer' });
@@ -153,6 +154,18 @@ class MockRTCPeerConnection {
   ontrack: ((event: RTCTrackEvent) => void) | null = null;
   onconnectionstatechange: (() => void) | null = null;
 }
+
+Object.defineProperty(global, 'RTCSessionDescription', {
+  writable: true,
+  value: class {
+    type: RTCSdpType;
+    sdp?: string;
+    constructor(init: RTCSessionDescriptionInit) {
+      this.type = init.type;
+      this.sdp = init.sdp;
+    }
+  },
+});
 
 Object.defineProperty(global, 'RTCPeerConnection', {
   writable: true,

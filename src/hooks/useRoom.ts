@@ -210,7 +210,13 @@ export function useRoom(roomId: string, userName?: string) {
     }: {
       roomId: string;
       peerId: string;
-      peers: Array<{ id: string; name?: string; videoEnabled: boolean; audioEnabled: boolean }>;
+      peers: Array<{
+        id: string;
+        name?: string;
+        videoEnabled: boolean;
+        audioEnabled: boolean;
+        screenStreamId?: string;
+      }>;
     }) => {
       setRoomState({
         roomId: joinedRoomId,
@@ -220,6 +226,11 @@ export function useRoom(roomId: string, userName?: string) {
       });
 
       peers.forEach((peer) => {
+        // Someone was already sharing when we joined
+        if (peer.screenStreamId) {
+          peerConnections.setScreenStreamId(peer.id, peer.screenStreamId);
+          setScreenSharingPeerId(peer.id);
+        }
         peerConnections.createOffer(peer.id, peer.name, {
           videoEnabled: peer.videoEnabled,
           audioEnabled: peer.audioEnabled,

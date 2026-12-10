@@ -22,6 +22,10 @@ export function usePeerConnections({ socket, localStream }: UsePeerConnectionsOp
   // Track which stream IDs are screen shares (peerId -> streamId)
   const screenStreamIdsRef = useRef<Map<string, string>>(new Map());
   const localStreamRef = useRef<MediaStream | null>(localStream);
+  // Active local screen share, so peers joining mid-share also receive it
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  // Track screen senders so we can remove them later
+  const screenSendersRef = useRef<Map<string, RTCRtpSender>>(new Map());
 
   useLayoutEffect(() => {
     localStreamRef.current = localStream;
@@ -222,6 +226,33 @@ export function usePeerConnections({ socket, localStream }: UsePeerConnectionsOp
     [socket, createPeerConnection]
   );
 
+  const sendScreenTrackToPeer = useCallback(
+    async (peerId: string, pc: RTCPeerConnection) => {
+      const screenStream = screenStreamRef.current;
+      const screenTrack = screenStream?.getVideoTracks()[0];
+      if (!screenStream || screenTrack?.readyState !== 'live' || !socket) return;
+      if (screenSendersRef.current.has(peerId)) return;
+
+      try {
+        const sender = pc.addTrack(screenTrack, screenStream);
+        screenSendersRef.current.set(peerId, sender);
+
+        // Need to renegotiate
+        if (pc.signalingState === 'stable') {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          socket.emit('offer', {
+            to: peerId,
+            offer: pc.localDescription!,
+          });
+        }
+      } catch {
+        // Failed to add track
+      }
+    },
+    [socket]
+  );
+
   const handleOffer = useCallback(
     async (peerId: string, offer: RTCSessionDescriptionInit) => {
       try {
@@ -250,11 +281,14 @@ export function usePeerConnections({ socket, localStream }: UsePeerConnectionsOp
             answer: pc.localDescription,
           });
         }
+
+        // Peer joined while we were sharing: send them the screen too
+        await sendScreenTrackToPeer(peerId, pc);
       } catch {
         // Offer handling failed
       }
     },
-    [socket, createPeerConnection, processPendingCandidates]
+    [socket, createPeerConnection, processPendingCandidates, sendScreenTrackToPeer]
   );
 
   const handleAnswer = useCallback(
@@ -295,44 +329,26 @@ export function usePeerConnections({ socket, localStream }: UsePeerConnectionsOp
     });
     peersRef.current.clear();
     pendingCandidatesRef.current.clear();
+    screenSendersRef.current.clear();
+    screenStreamRef.current = null;
     setPeers(new Map());
   }, []);
-
-  // Track screen senders so we can remove them later
-  const screenSendersRef = useRef<Map<string, RTCRtpSender>>(new Map());
 
   // Add screen share track to all peer connections
   const addScreenTrack = useCallback(
     async (screenStream: MediaStream) => {
-      const screenTrack = screenStream.getVideoTracks()[0];
-      if (!screenTrack || !socket) return;
-
+      screenStreamRef.current = screenStream;
       const peerEntries = Array.from(peersRef.current.entries());
-      for (let i = 0; i < peerEntries.length; i++) {
-        const [peerId, peer] = peerEntries[i];
-        try {
-          const sender = peer.connection.addTrack(screenTrack, screenStream);
-          screenSendersRef.current.set(peerId, sender);
-
-          // Need to renegotiate
-          if (peer.connection.signalingState === 'stable') {
-            const offer = await peer.connection.createOffer();
-            await peer.connection.setLocalDescription(offer);
-            socket.emit('offer', {
-              to: peerId,
-              offer: peer.connection.localDescription!,
-            });
-          }
-        } catch {
-          // Failed to add track
-        }
+      for (const [peerId, peer] of peerEntries) {
+        await sendScreenTrackToPeer(peerId, peer.connection);
       }
     },
-    [socket]
+    [sendScreenTrackToPeer]
   );
 
   // Remove screen share track from all peer connections
   const removeScreenTrack = useCallback(async () => {
+    screenStreamRef.current = null;
     if (!socket) return;
 
     const senderEntries = Array.from(screenSendersRef.current.entries());

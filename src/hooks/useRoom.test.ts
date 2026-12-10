@@ -321,6 +321,31 @@ describe('useRoom', () => {
     });
   });
 
+  it('picks up a screen share already running when we join', () => {
+    const { result } = renderHook(() => useRoom('test-room'));
+
+    act(() => {
+      mockSocket!.trigger('room-joined', {
+        roomId: 'test-room',
+        peerId: 'my-peer-id',
+        peers: [
+          {
+            id: 'sharer',
+            videoEnabled: true,
+            audioEnabled: true,
+            screenStreamId: 'screen-stream-id',
+          },
+        ],
+      });
+    });
+
+    expect(mockPeerConnections.setScreenStreamId).toHaveBeenCalledWith(
+      'sharer',
+      'screen-stream-id'
+    );
+    expect(result.current.screenSharingPeerId).toBe('sharer');
+  });
+
   describe('peer-joined event', () => {
     it('stores peer info via setPeerName', () => {
       renderHook(() => useRoom('test-room'));
